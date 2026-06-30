@@ -1,0 +1,78 @@
+//@version=6
+indicator(title="Multiple Bollinger Bands", shorttitle="Multi-BB", overlay=true, timeframe="", timeframe_gaps=true)
+
+
+// Tooltip Strings
+TT_SOURCE       = "Data for MA calculation"
+TT_LENGTH       = "Time period for MA calculation"
+TT_MA_TYPE      = "Type of MA to be plotted as the basis line"
+TT_UPPER_MULT   = "Multiplier of STD of the three bands drawn above the MA line"
+TT_LOWER_MULT   = "Multiplier of STD of the three bands drawn below the MA line"
+TT_SHOWBAND1    = "Display the upper and lower bands of one STD timed the multipliers"
+TT_SHOWBAND2    = "Display the upper and lower bands of two STD timed the multipliers"
+TT_SHOWBAND3    = "Display the upper and lower bands of three STD timed the multipliers"
+TT_SHOWBAND4    = "Display the upper and lower bands of four STD timed the multipliers"
+TT_OFFSET       = "Number of bars to move the plot forward or backward"
+
+
+// Bollinger Bands' Inputs
+src         = input.source(close, "Source", group = "Moving Average (MA)", tooltip = TT_SOURCE)
+length      = input.int(20, "Length", minval = 1, group = "Moving Average (MA)", tooltip = TT_LENGTH)
+maType      = input.string("Simple MA", "MA Type", group = "Moving Average (MA)", tooltip = TT_MA_TYPE,
+    options = ["Exponential MA", "Hull MA", "Relative MA", "Simple MA", "Volume-Weighted MA", "Weighted MA"])
+showBand1   = input.bool(true, "1-STD Band", group = "Bands of Standard Deviation (STD)", display = display.data_window, tooltip = TT_SHOWBAND1)
+showBand2   = input.bool(true, "2-STD Band", group = "Bands of Standard Deviation (STD)", display = display.data_window, tooltip = TT_SHOWBAND2)
+showBand3   = input.bool(true, "3-STD Band", group = "Bands of Standard Deviation (STD)", display = display.data_window, tooltip = TT_SHOWBAND3)
+showBand4   = input.bool(false, "4-STD Band", group = "Bands of Standard Deviation (STD)", display = display.data_window, tooltip = TT_SHOWBAND4)
+upperMult   = input.float(1, "Upper Multiplier", minval = 0.0001, maxval = 10, active = showBand1 or showBand2 or showBand3, group = "Bands of Standard Deviation (STD)", tooltip = TT_UPPER_MULT)
+lowerMult   = input.float(1, "Lower Multiplier", minval = 0.0001, maxval = 10, active = showBand1 or showBand2 or showBand3, group = "Bands of Standard Deviation (STD)", tooltip = TT_LOWER_MULT)
+offset      = input.int(0, "Offset", group = "Calculation", display = display.data_window, tooltip = TT_OFFSET)
+
+
+// Function to match maType String to corresponding function
+ma(source, length, _type) =>
+    switch _type
+        "Exponential MA"        => ta.ema(source, length)
+        "Hull MA"               => ta.hma(source, length)
+        "Relative MA"           => ta.rma(source, length)
+        "Simple MA"             => ta.sma(source, length)
+        "Volume-Weighted MA"    => ta.vwma(source, length)
+        "Weighted MA"           => ta.wma(source, length)
+
+
+// Main calculation of Bollinger Bands
+basis       = ma(src, length, maType)
+std         = ta.stdev(src, length)
+upper       = upperMult * std
+lower       = lowerMult * std
+
+oneUpper    = showBand1 ? basis + upper : na
+oneLower    = showBand1 ? basis - lower : na
+
+twoUpper    = showBand2 ? basis + (2 * upper) : na
+twoLower    = showBand2 ? basis - (2 * lower) : na
+
+threeUpper  = showBand3 ? basis + (3 * upper) : na
+threeLower  = showBand3 ? basis - (3 * lower) : na
+
+fourUpper  = showBand4 ? basis + (4 * upper) : na
+fourLower  = showBand4 ? basis - (4 * lower) : na
+
+// Visuals of the Bollinger Bands
+plot(basis, "MA", color=#2962FF, offset=offset)
+
+oneUpperLine    = plot(oneUpper, "One Upper Line", color.rgb(242,54,69,75), linestyle = plot.linestyle_dotted, display = showBand1 ? display.all : display.none, offset = offset)
+oneLowerLine    = plot(oneLower, "One Lower Line", color.rgb(8,153,129,75), linestyle = plot.linestyle_dotted, display = showBand1 ? display.all : display.none, offset = offset)
+fill(oneUpperLine, oneLowerLine, color.rgb(33,150,243,90), "One Background", display = showBand1 ? display.all : display.none, fillgaps = true)
+
+twoUpperLine    = plot(twoUpper, "Two Upper Line", color.rgb(242,54,69,58), linestyle = plot.linestyle_dotted, display = showBand2 ? display.all : display.none, offset = offset)
+twoLowerLine    = plot(twoLower, "Two Lower Line", color.rgb(8,153,129,58), linestyle = plot.linestyle_dotted, display = showBand2 ? display.all : display.none, offset = offset)
+fill(twoUpperLine, twoLowerLine, color.rgb(33,150,243,90), "Two Background", display = showBand2 ? display.all : display.none, fillgaps = true)
+
+threeUpperLine  = plot(threeUpper, "Three Upper Line", color.rgb(242,54,69,42), linestyle = plot.linestyle_dotted, display = showBand3 ? display.all : display.none, offset = offset)
+threeLowerLine  = plot(threeLower, "Three Lower Line", color.rgb(8,153,129,42), linestyle = plot.linestyle_dotted, display = showBand3 ? display.all : display.none, offset = offset)
+fill(threeUpperLine, threeLowerLine, color.rgb(33,150,243,90), "Three Background", display = showBand3 ? display.all : display.none, fillgaps = true)
+
+fourUpperLine  = plot(fourUpper, "Four Upper Line", color.rgb(242,54,69,25), linestyle = plot.linestyle_dotted, display = showBand4 ? display.all : display.none, offset = offset)
+fourLowerLine  = plot(fourLower, "Four Lower Line", color.rgb(8,153,129,25), linestyle = plot.linestyle_dotted, display = showBand4 ? display.all : display.none, offset = offset)
+fill(fourUpperLine, fourLowerLine, color.rgb(33,150,243,90), "Four Background", display = showBand4 ? display.all : display.none, fillgaps = true)
